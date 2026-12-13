@@ -116,6 +116,11 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
   const [tacticalInstruction, setTacticalInstruction] = useState<string | null>(null)
   const [finalMatchData, setFinalMatchData] = useState<MatchData | null>(null)
   const stopRef = useRef<(() => void) | null>(null)
+  const targetHomeDots = useRef<PlayerDot[]>([])
+  const targetAwayDots = useRef<PlayerDot[]>([])
+  const baseHomeDots = useRef<PlayerDot[]>([])
+  const baseAwayDots = useRef<PlayerDot[]>([])
+  const targetBall = useRef<BallPos>({ x: 50, y: 65 })
 
   const isUserHome = club?.id === (match?.home_club_id as number)
   const isUserTeam = isUserHome || club?.id === (match?.away_club_id as number)
@@ -152,8 +157,14 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
         const aList = mapP((ap ?? []) as Record<string, unknown>[])
         setHomePlayers(hList)
         setAwayPlayers(aList)
-        setHomeDots(buildPositions(hList, '4-4-2', true))
-        setAwayDots(buildPositions(aList, '4-4-2', false))
+        const hDots = buildPositions(hList, '4-4-2', true)
+        const aDots = buildPositions(aList, '4-4-2', false)
+        setHomeDots(hDots)
+        setAwayDots(aDots)
+        baseHomeDots.current = hDots
+        baseAwayDots.current = aDots
+        targetHomeDots.current = hDots.map(d => ({ ...d }))
+        targetAwayDots.current = aDots.map(d => ({ ...d }))
         setStatus('playing')
 
         const homeRating = hList.slice(0, 11).reduce((s, p) => s + (p.overall ?? 70), 0) / 11 || 70
@@ -169,9 +180,23 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
             setLastEvent(ev)
             setTimeout(() => setLastEvent(null), 2800)
             const isHomeEv = ev.clubId === (data.home_club_id as number)
-            setBall({ x: 15 + Math.random() * 70, y: isHomeEv ? 20 + Math.random() * 40 : 70 + Math.random() * 40 })
-            setHomeDots(prev => prev.map(d => ({ ...d, x: clampCoord(d.x + (Math.random() - 0.5) * 5), y: clampCoord(d.y + (Math.random() - 0.5) * 4) })))
-            setAwayDots(prev => prev.map(d => ({ ...d, x: clampCoord(d.x + (Math.random() - 0.5) * 5), y: clampCoord(d.y + (Math.random() - 0.5) * 4) })))
+            // Update target ball position (animation loop lerps toward this)
+            targetBall.current = { x: 15 + Math.random() * 70, y: isHomeEv ? 15 + Math.random() * 50 : 65 + Math.random() * 20 }
+            // Move players toward attack/defend based on possession
+            const homeShiftY = isHomeEv ? -12 : 8   // home attacks up, defends down
+            const awayShiftY = isHomeEv ? 8 : -12
+            const homeShiftX = (Math.random() - 0.5) * 6
+            const awayShiftX = (Math.random() - 0.5) * 6
+            targetHomeDots.current = baseHomeDots.current.map(d => ({
+              ...d,
+              x: clampCoord(d.x + homeShiftX + (Math.random() - 0.5) * 8),
+              y: clampCoord(d.y + homeShiftY + (Math.random() - 0.5) * 6),
+            }))
+            targetAwayDots.current = baseAwayDots.current.map(d => ({
+              ...d,
+              x: clampCoord(d.x + awayShiftX + (Math.random() - 0.5) * 8),
+              y: clampCoord(d.y + awayShiftY + (Math.random() - 0.5) * 6),
+            }))
           },
           async (hs, as_, md) => {
             setStatus('finished')
@@ -188,6 +213,36 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
       })
     return () => { stopRef.current?.() }
   }, [matchId, club?.id])
+
+  // Smooth lerp animation loop at 25fps
+  useEffect(() => {
+    if (status !== 'playing') return
+    const interval = setInterval(() => {
+      setHomeDots(prev => {
+        const tgts = targetHomeDots.current
+        if (!tgts.length) return prev
+        return prev.map((d, i) => {
+          const t = tgts[i]
+          if (!t) return d
+          return { ...d, x: d.x + (t.x - d.x) * 0.12, y: d.y + (t.y - d.y) * 0.12 }
+        })
+      })
+      setAwayDots(prev => {
+        const tgts = targetAwayDots.current
+        if (!tgts.length) return prev
+        return prev.map((d, i) => {
+          const t = tgts[i]
+          if (!t) return d
+          return { ...d, x: d.x + (t.x - d.x) * 0.12, y: d.y + (t.y - d.y) * 0.12 }
+        })
+      })
+      setBall(prev => ({
+        x: prev.x + (targetBall.current.x - prev.x) * 0.18,
+        y: prev.y + (targetBall.current.y - prev.y) * 0.18,
+      }))
+    }, 40)
+    return () => clearInterval(interval)
+  }, [status])
 
   const makeSubstitution = useCallback((outIdx: number, inPlayer: PlayerInfo) => {
     if (subsUsed >= 3) return

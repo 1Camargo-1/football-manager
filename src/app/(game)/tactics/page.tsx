@@ -56,7 +56,7 @@ export default function TacticsPage() {
   const [tactics, setTactics] = useState<Tactics | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
-  const [activeTab, setActiveTab] = useState<'formation' | 'style' | 'fullbacks'>('formation')
+  const [activeTab, setActiveTab] = useState<'formation' | 'style' | 'positions'>('formation')
 
   useEffect(() => { if (club && manager) loadTactics() }, [club, manager])
 
@@ -74,6 +74,7 @@ export default function TacticsPage() {
   const save = async () => {
     if (!tactics) return
     setSaving(true)
+    const tact = tactics as Tactics & Record<string, string>
     const { error } = await supabase.from('tactics').update({
       formation: tactics.formation,
       mentality: tactics.mentality,
@@ -83,7 +84,13 @@ export default function TacticsPage() {
       tempo: tactics.tempo,
       play_through: tactics.play_through,
       cross_preference: tactics.cross_preference,
-      fullback_behavior: tactics.fullback_behavior,
+      fullback_behavior: tact.fullback_behavior,
+      gk_behavior: tact.gk_behavior,
+      cb_behavior: tact.cb_behavior,
+      dm_behavior: tact.dm_behavior,
+      cm_behavior: tact.cm_behavior,
+      winger_behavior: tact.winger_behavior,
+      st_behavior: tact.st_behavior,
     }).eq('id', tactics.id)
 
     if (error) toast.error('Erro ao salvar tática')
@@ -96,7 +103,7 @@ export default function TacticsPage() {
   const tabs = [
     { key: 'formation', label: 'Formação' },
     { key: 'style', label: 'Estilo de Jogo' },
-    { key: 'fullbacks', label: 'Laterais' },
+    { key: 'positions', label: 'Instruções por Posição' },
   ]
 
   return (
@@ -255,58 +262,114 @@ export default function TacticsPage() {
         </div>
       )}
 
-      {/* Fullbacks Tab */}
-      {activeTab === 'fullbacks' && (
+      {/* Positions Tab */}
+      {activeTab === 'positions' && (
         <div className="space-y-4">
-          <div className="rounded-xl p-5" style={{ background: '#162032', border: '1px solid #243447' }}>
-            <div className="text-sm font-semibold text-white mb-1">Comportamento dos Laterais</div>
-            <div className="text-xs text-slate-500 mb-4">Define como os laterais participam do ataque e defesa</div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {[
-                {
-                  value: 'stay_back',
-                  label: '🛡️ Ficar Atrás',
-                  desc: 'Laterais mantêm posição defensiva. Mais segurança, menos opções de ataque.',
-                },
-                {
-                  value: 'overlap',
-                  label: '⚡ Sobrepor',
-                  desc: 'Laterais sobem ao ataque constantemente. Mais opções nas pontas, maior risco.',
-                },
-                {
-                  value: 'invert',
-                  label: '🔄 Inverter',
-                  desc: 'Laterais entram pelo meio enquanto os pontas ficam abertos.',
-                },
-                {
-                  value: 'rotate',
-                  label: '♻️ Revezar',
-                  desc: 'Um lateral sobe e o outro fica. Equilíbrio inteligente.',
-                },
-                {
-                  value: 'automatic',
-                  label: '🤖 Automático',
-                  desc: 'Laterais tomam decisões baseados na situação do jogo.',
-                },
-              ].map(opt => (
-                <button
-                  key={opt.value}
-                  onClick={() => update('fullback_behavior' as keyof Tactics, opt.value)}
-                  className="p-4 rounded-xl text-left transition-all"
-                  style={{
-                    background: (tactics as { fullback_behavior?: string })?.fullback_behavior === opt.value ? 'rgba(34,197,94,0.12)' : '#0f1923',
-                    border: `1px solid ${(tactics as { fullback_behavior?: string })?.fullback_behavior === opt.value ? '#22c55e' : '#243447'}`,
-                  }}
-                >
-                  <div className="text-sm font-semibold mb-1" style={{ color: (tactics as { fullback_behavior?: string })?.fullback_behavior === opt.value ? '#22c55e' : '#fff' }}>
-                    {opt.label}
-                  </div>
-                  <div className="text-xs text-slate-500">{opt.desc}</div>
-                </button>
-              ))}
-            </div>
-          </div>
+          {[
+            {
+              title: '🧤 Goleiro (GOL)',
+              key: 'gk_behavior',
+              desc: 'Como o goleiro participa do jogo',
+              options: [
+                { value: 'sweeper', label: 'Líbero', desc: 'Sai da área para cortar bolas' },
+                { value: 'normal', label: 'Normal', desc: 'Posição tradicional' },
+                { value: 'distributes', label: 'Distribuidor', desc: 'Prioriza saída de bola com os pés' },
+              ],
+            },
+            {
+              title: '🛡️ Zagueiros (ZAG)',
+              key: 'cb_behavior',
+              desc: 'Instrução para os zagueiros',
+              options: [
+                { value: 'hold', label: 'Segurar', desc: 'Prioriza não sair da posição' },
+                { value: 'pressing', label: 'Pressionar', desc: 'Pressionam o atacante adversário' },
+                { value: 'build_up', label: 'Construção', desc: 'Participam da saída de bola' },
+                { value: 'aggressive', label: 'Agressivo', desc: 'Marcação dura e antecipação' },
+              ],
+            },
+            {
+              title: '🏃 Laterais (LE/LD)',
+              key: 'fullback_behavior',
+              desc: 'Como os laterais participam do ataque',
+              options: [
+                { value: 'stay_back', label: '🛡️ Ficar Atrás', desc: 'Posição defensiva, mais segurança' },
+                { value: 'overlap', label: '⚡ Sobrepor', desc: 'Sobem ao ataque constantemente' },
+                { value: 'invert', label: '🔄 Inverter', desc: 'Entram pelo meio campo' },
+                { value: 'rotate', label: '♻️ Revezar', desc: 'Um sobe, outro fica' },
+                { value: 'automatic', label: '🤖 Automático', desc: 'Decisão baseada no jogo' },
+              ],
+            },
+            {
+              title: '⚙️ Volantes (VOL)',
+              key: 'dm_behavior',
+              desc: 'Função dos volantes/MDFs',
+              options: [
+                { value: 'shield', label: 'Escudo', desc: 'Protege a defesa, pouco ataque' },
+                { value: 'box_to_box', label: 'Box to Box', desc: 'Participa do ataque e da defesa' },
+                { value: 'anchor', label: 'Âncora', desc: 'Fica fixo na frente da defesa' },
+                { value: 'pressing', label: 'Pressão', desc: 'Pressiona alto e rouba bolas' },
+              ],
+            },
+            {
+              title: '🔗 Meias (MEI/MAT)',
+              key: 'cm_behavior',
+              desc: 'Função dos meias centrais',
+              options: [
+                { value: 'playmaker', label: 'Armador', desc: 'Distribui o jogo, faz a bola circular' },
+                { value: 'runner', label: 'Corredor', desc: 'Entra na área para finalizar' },
+                { value: 'pressing', label: 'Pressão', desc: 'Pressiona adversário constantemente' },
+                { value: 'support', label: 'Apoio', desc: 'Dá opção de passe, trabalho de equipe' },
+              ],
+            },
+            {
+              title: '🌪️ Pontas (PE/PD)',
+              key: 'winger_behavior',
+              desc: 'Como os pontas/extremos jogam',
+              options: [
+                { value: 'wide', label: 'Na Linha', desc: 'Ficam abertos e cruzam' },
+                { value: 'cut_inside', label: 'Cortar', desc: 'Entram pelo centro para finalizar' },
+                { value: 'support', label: 'Apoio', desc: 'Mais trabalho para o time' },
+                { value: 'pressing', label: 'Pressão', desc: 'Pressionam a saída de bola adversária' },
+              ],
+            },
+            {
+              title: '⚽ Atacantes (ATA/CA)',
+              key: 'st_behavior',
+              desc: 'Função dos centroavantes',
+              options: [
+                { value: 'target', label: 'Referência', desc: 'Busca bolas aéreas e segura a bola' },
+                { value: 'pressing', label: 'Caçador', desc: 'Pressiona e cria espaços' },
+                { value: 'link_up', label: 'Pivô', desc: 'Liga o meio campo ao ataque' },
+                { value: 'poacher', label: 'Artilheiro', desc: 'Fica na área esperando a bola' },
+              ],
+            },
+          ].map(section => {
+            const tact = tactics as (Tactics & Record<string, string>) | null
+            const curVal = tact?.[section.key] ?? 'normal'
+            return (
+              <div key={section.key} className="rounded-xl p-4" style={{ background: '#162032', border: '1px solid #243447' }}>
+                <div className="text-sm font-bold text-white mb-0.5">{section.title}</div>
+                <div className="text-xs text-slate-500 mb-3">{section.desc}</div>
+                <div className="flex flex-wrap gap-2">
+                  {section.options.map(opt => (
+                    <button
+                      key={opt.value}
+                      onClick={() => update(section.key as keyof Tactics, opt.value)}
+                      title={opt.desc}
+                      className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={{
+                        background: curVal === opt.value ? 'rgba(34,197,94,0.15)' : '#0f1923',
+                        color: curVal === opt.value ? '#22c55e' : '#94a3b8',
+                        border: `1px solid ${curVal === opt.value ? '#22c55e' : '#243447'}`,
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )
+          })}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useGameStore } from '@/lib/store'
+import { createClient } from '@/lib/supabase/client'
+import { toBRPosition } from '@/lib/utils'
 
 type YouthPlayer = {
   id: number
@@ -106,14 +108,43 @@ export default function AcademyPage() {
     }
   }, [club])
 
-  function promotePlayer(id: number) {
-    setPromoting(id)
-    setTimeout(() => {
-      setPlayers(prev => prev.filter(p => p.id !== id))
-      setPromoting(null)
-      setToast('Jogador promovido ao elenco principal!')
-      setTimeout(() => setToast(null), 3000)
-    }, 1200)
+  async function promotePlayer(playerId: number) {
+    if (!club?.id) return
+    const player = players.find(p => p.id === playerId)
+    if (!player) return
+    setPromoting(playerId)
+    try {
+      const supabase = createClient()
+      const { error } = await supabase.from('players').insert({
+        name: player.name,
+        club_id: club.id,
+        position: player.position,
+        age: player.age,
+        overall: player.overall,
+        potential: player.potential,
+        jersey_number: 40 + (players.indexOf(player) % 59),
+        pace: 50 + Math.floor(player.potential * 0.3),
+        shooting: 40 + Math.floor(player.potential * 0.3),
+        passing: 40 + Math.floor(player.potential * 0.3),
+        defending: 40 + Math.floor(player.potential * 0.25),
+        physicality: 50 + Math.floor(player.potential * 0.2),
+        dribbling: 45 + Math.floor(player.potential * 0.3),
+        value: player.potential * 80000,
+        wage: 3000 + player.potential * 200,
+        morale: 85,
+        contract_end: '2029-06-30',
+      })
+      if (!error) {
+        setPlayers(prev => prev.filter(p => p.id !== playerId))
+        setToast(`${player.name} promovido ao elenco!`)
+      } else {
+        setToast('Erro ao promover jogador.')
+      }
+    } catch {
+      setToast('Erro ao promover jogador.')
+    }
+    setPromoting(null)
+    setTimeout(() => setToast(null), 3000)
   }
 
   const categories = ['all', 'sub-15', 'sub-17', 'sub-20', 'sub-23']
@@ -211,7 +242,7 @@ export default function AcademyPage() {
               </div>
 
               <div className="flex items-center justify-between mb-3">
-                <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: 'rgba(59,130,246,0.15)', color: '#60a5fa' }}>{player.position}</span>
+                <span className="text-xs px-2 py-0.5 rounded-full font-semibold" style={{ background: 'rgba(59,130,246,0.15)', color: '#60a5fa' }}>{toBRPosition(player.position)}</span>
                 <span className="text-xs" style={{ color: isReady ? '#10b981' : '#94a3b8' }}>
                   {isReady ? '✅ Pronto' : `${player.monthsToPromotion} meses`}
                 </span>

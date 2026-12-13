@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { useGameStore } from '@/lib/store'
-import { getPositionColor, getRatingBg, getAttrColor, formatCurrency, getPositionGroup } from '@/lib/utils'
+import { getPositionColor, getRatingBg, getAttrColor, formatCurrency, getPositionGroup, toBRPosition } from '@/lib/utils'
 import type { Player } from '@/types/game'
 import { Search, Filter, TrendingUp } from 'lucide-react'
 import { PlayerAvatar } from '@/components/game/PlayerAvatar'
@@ -47,7 +47,7 @@ function PlayerCard({ player, onClick, selected }: { player: Player; onClick: ()
           {player.injured && <span className="text-xs text-red-400">🤕</span>}
         </div>
         <div className="flex items-center gap-2 mt-0.5">
-          <span className={`text-xs font-bold ${posColor}`}>{player.position}</span>
+          <span className={`text-xs font-bold ${posColor}`}>{toBRPosition(player.position)}</span>
           <span className="text-xs text-slate-500">· {player.age} anos</span>
         </div>
       </div>

@@ -12,7 +12,7 @@ function quickSimulate(homeRating: number, awayRating: number, matchId: number):
 
 export async function POST(request: Request) {
   try {
-    const { competitionSeasonId, roundNumber, managerClubId } = await request.json()
+    const { roundNumber, managerClubId } = await request.json()
 
     const cookieStore = await cookies()
     const supabase = createServerClient(
@@ -26,67 +26,120 @@ export async function POST(request: Request) {
       }
     )
 
-    // Get all pending matches for this round (excluding user's own match which is handled separately)
+    // Simulate ALL competitions' matches for this round (not just the user's competition)
     const { data: matches } = await supabase
       .from('matches')
       .select('id, home_club_id, away_club_id, competition_season_id')
-      .eq('competition_season_id', competitionSeasonId)
       .eq('round_number', roundNumber)
       .eq('status', 'scheduled')
       .neq('home_club_id', managerClubId)
       .neq('away_club_id', managerClubId)
+      .limit(300)
 
     if (!matches || matches.length === 0) {
       return NextResponse.json({ simulated: 0 })
     }
 
-    // For each match, get team ratings and simulate
-    let simulated = 0
-    for (const match of matches) {
-      const [{ data: hp }, { data: ap }] = await Promise.all([
-        supabase.from('players').select('overall').eq('club_id', match.home_club_id).order('overall', { ascending: false }).limit(11),
-        supabase.from('players').select('overall').eq('club_id', match.away_club_id).order('overall', { ascending: false }).limit(11),
-      ])
+    // Gather all unique club IDs to fetch ratings in bulk
+    const clubIds = [...new Set(matches.flatMap(m => [m.home_club_id, m.away_club_id]))]
+    const { data: playerRows } = await supabase
+      .from('players')
+      .select('club_id, overall')
+      .in('club_id', clubIds)
+      .order('overall', { ascending: false })
 
-      const homeRating = (hp ?? []).reduce((s, p) => s + (p.overall ?? 70), 0) / Math.max(1, (hp ?? []).length) || 70
-      const awayRating = (ap ?? []).reduce((s, p) => s + (p.overall ?? 70), 0) / Math.max(1, (ap ?? []).length) || 70
-
-      const { home: homeScore, away: awayScore } = quickSimulate(homeRating, awayRating, match.id)
-
-      await supabase.from('matches').update({
-        status: 'completed',
-        home_score: homeScore,
-        away_score: awayScore,
-        attendance: 15000 + Math.floor(Math.random() * 40000),
-      }).eq('id', match.id)
-
-      // Update standings
-      const homeWon = homeScore > awayScore
-      const awayWon = awayScore > homeScore
-      const draw = homeScore === awayScore
-
-      for (const [clubId, gf, ga, won, drawn, lost] of [
-        [match.home_club_id, homeScore, awayScore, homeWon ? 1 : 0, draw ? 1 : 0, awayWon ? 1 : 0],
-        [match.away_club_id, awayScore, homeScore, awayWon ? 1 : 0, draw ? 1 : 0, homeWon ? 1 : 0],
-      ] as [number, number, number, number, number, number][]) {
-        const { data: standing } = await supabase.from('standings').select('*').eq('competition_season_id', match.competition_season_id).eq('club_id', clubId).single()
-        if (standing) {
-          await supabase.from('standings').update({
-            played: standing.played + 1,
-            won: standing.won + won,
-            drawn: standing.drawn + drawn,
-            lost: standing.lost + lost,
-            goals_for: standing.goals_for + gf,
-            goals_against: standing.goals_against + ga,
-            points: standing.points + (won ? 3 : drawn ? 1 : 0),
-          }).eq('id', standing.id)
-        }
-      }
-
-      simulated++
+    // Build rating map per club (avg of top 11)
+    const clubPlayers: Record<number, number[]> = {}
+    for (const p of playerRows ?? []) {
+      if (!clubPlayers[p.club_id]) clubPlayers[p.club_id] = []
+      if (clubPlayers[p.club_id].length < 11) clubPlayers[p.club_id].push(p.overall ?? 70)
+    }
+    const getRating = (clubId: number) => {
+      const arr = clubPlayers[clubId]
+      if (!arr || arr.length === 0) return 70
+      return arr.reduce((s, v) => s + v, 0) / arr.length
     }
 
-    return NextResponse.json({ simulated })
+    // Simulate all matches and collect results
+    const matchUpdates: { id: number; home: number; away: number }[] = []
+    for (const match of matches) {
+      const homeRating = getRating(match.home_club_id)
+      const awayRating = getRating(match.away_club_id)
+      const result = quickSimulate(homeRating, awayRating, match.id)
+      matchUpdates.push({ id: match.id, home: result.home, away: result.away })
+    }
+
+    // Update all match results in parallel batches of 20
+    const batchSize = 20
+    for (let i = 0; i < matchUpdates.length; i += batchSize) {
+      const batch = matchUpdates.slice(i, i + batchSize)
+      await Promise.all(
+        batch.map(r =>
+          supabase.from('matches').update({
+            status: 'completed',
+            home_score: r.home,
+            away_score: r.away,
+            attendance: 10000 + Math.floor(Math.random() * 50000),
+          }).eq('id', r.id)
+        )
+      )
+    }
+
+    // Collect all standings updates grouped by (competition_season_id, club_id)
+    type StandingKey = string
+    const updates: Record<StandingKey, { competitionSeasonId: number; clubId: number; gf: number; ga: number; won: number; drawn: number; lost: number }> = {}
+
+    for (const mu of matchUpdates) {
+      const match = matches.find(m => m.id === mu.id)!
+      const homeWon = mu.home > mu.away
+      const awayWon = mu.away > mu.home
+      const draw = mu.home === mu.away
+
+      const homeKey = `${match.competition_season_id}_${match.home_club_id}`
+      const awayKey = `${match.competition_season_id}_${match.away_club_id}`
+
+      if (!updates[homeKey]) updates[homeKey] = { competitionSeasonId: match.competition_season_id, clubId: match.home_club_id, gf: 0, ga: 0, won: 0, drawn: 0, lost: 0 }
+      updates[homeKey].gf += mu.home
+      updates[homeKey].ga += mu.away
+      updates[homeKey].won += homeWon ? 1 : 0
+      updates[homeKey].drawn += draw ? 1 : 0
+      updates[homeKey].lost += awayWon ? 1 : 0
+
+      if (!updates[awayKey]) updates[awayKey] = { competitionSeasonId: match.competition_season_id, clubId: match.away_club_id, gf: 0, ga: 0, won: 0, drawn: 0, lost: 0 }
+      updates[awayKey].gf += mu.away
+      updates[awayKey].ga += mu.home
+      updates[awayKey].won += awayWon ? 1 : 0
+      updates[awayKey].drawn += draw ? 1 : 0
+      updates[awayKey].lost += homeWon ? 1 : 0
+    }
+
+    // Apply standings updates in parallel (read-then-increment)
+    const standingEntries = Object.values(updates)
+    for (let i = 0; i < standingEntries.length; i += batchSize) {
+      const batch = standingEntries.slice(i, i + batchSize)
+      await Promise.all(
+        batch.map(async upd => {
+          const { data: standing } = await supabase
+            .from('standings')
+            .select('id, played, won, drawn, lost, goals_for, goals_against, points')
+            .eq('competition_season_id', upd.competitionSeasonId)
+            .eq('club_id', upd.clubId)
+            .single()
+          if (!standing) return
+          return supabase.from('standings').update({
+            played: standing.played + upd.won + upd.drawn + upd.lost,
+            won: standing.won + upd.won,
+            drawn: standing.drawn + upd.drawn,
+            lost: standing.lost + upd.lost,
+            goals_for: standing.goals_for + upd.gf,
+            goals_against: standing.goals_against + upd.ga,
+            points: standing.points + upd.won * 3 + upd.drawn,
+          }).eq('id', standing.id)
+        })
+      )
+    }
+
+    return NextResponse.json({ simulated: matchUpdates.length })
   } catch (error) {
     console.error('advance-round error:', error)
     return NextResponse.json({ error: String(error) }, { status: 500 })

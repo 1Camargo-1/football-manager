@@ -18,6 +18,15 @@ export function formatWage(weekly: number): string {
   return `€${weekly}/wk`
 }
 
+export const BR_POSITIONS: Record<string, string> = {
+  GK: 'GOL', CB: 'ZAG', LB: 'LE', RB: 'LD', LWB: 'LE', RWB: 'LD',
+  CDM: 'VOL', CM: 'MEI', CAM: 'MAT', LM: 'MEI', RM: 'MEI', DM: 'VOL', AM: 'MAT',
+  LW: 'PE', RW: 'PD', ST: 'ATA', CF: 'CA', SS: 'SAG',
+}
+export function toBRPosition(pos: string): string {
+  return BR_POSITIONS[pos] ?? pos
+}
+
 export function getPositionColor(position: string): string {
   if (position === 'GK') return 'text-yellow-400'
   if (['CB','LB','RB','LWB','RWB'].includes(position)) return 'text-blue-400'
