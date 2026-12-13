@@ -131,141 +131,205 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <div className="text-slate-400">Carregando...</div>
+        <div className="animate-pulse flex flex-col items-center gap-3">
+          <div className="text-4xl">⚽</div>
+          <div className="text-slate-400 text-sm">Carregando...</div>
+        </div>
       </div>
     )
   }
 
+  const formGuide = recentResults.slice(0, 5).map(r =>
+    r.scored > r.conceded ? 'W' : r.scored === r.conceded ? 'D' : 'L'
+  )
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">{club?.name}</h1>
-          <p className="text-slate-400 text-sm mt-0.5">{formatShortDate(currentDate)} · Temporada ativa</p>
+    <div className="max-w-6xl mx-auto space-y-4">
+      {/* Hero Header */}
+      <div className="relative overflow-hidden rounded-2xl" style={{
+        background: 'linear-gradient(135deg, #071525 0%, #0d1f35 50%, #122840 100%)',
+        border: '1px solid #1a3348',
+      }}>
+        <div className="absolute inset-0 opacity-[0.03]" style={{
+          backgroundImage: 'repeating-linear-gradient(0deg, transparent, transparent 40px, #22c55e 40px, #22c55e 41px), repeating-linear-gradient(90deg, transparent, transparent 40px, #22c55e 40px, #22c55e 41px)',
+        }} />
+        <div className="absolute inset-0" style={{
+          background: 'radial-gradient(ellipse at 80% 50%, rgba(34,197,94,0.06) 0%, transparent 70%)',
+        }} />
+        <div className="relative flex items-center justify-between p-6">
+          <div className="flex-1">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="text-xs font-black tracking-widest uppercase px-2 py-0.5 rounded" style={{ background: 'rgba(34,197,94,0.15)', color: '#22c55e', border: '1px solid rgba(34,197,94,0.25)' }}>
+                Temporada Ativa
+              </span>
+              <span className="text-xs text-slate-500">{formatShortDate(currentDate)}</span>
+            </div>
+            <h1 className="text-3xl font-black text-white tracking-tight leading-none">{club?.name}</h1>
+            <div className="flex items-center gap-4 mt-3">
+              <div className="flex items-center gap-2">
+                <Trophy size={13} className="text-yellow-400" />
+                <span className="text-sm font-bold text-white">{standing ? `${standing.position}º Lugar` : '—'}</span>
+                <span className="text-xs text-slate-400">· {standing?.points ?? 0} pts</span>
+              </div>
+              {formGuide.length > 0 && (
+                <div className="flex items-center gap-1">
+                  <span className="text-xs text-slate-500 mr-1">Forma</span>
+                  {formGuide.map((r, i) => (
+                    <span key={i} className="w-5 h-5 text-xs font-black flex items-center justify-center rounded-sm" style={{
+                      background: r === 'W' ? 'rgba(34,197,94,0.25)' : r === 'D' ? 'rgba(100,116,139,0.25)' : 'rgba(239,68,68,0.25)',
+                      color: r === 'W' ? '#22c55e' : r === 'D' ? '#94a3b8' : '#ef4444',
+                    }}>{r}</span>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+          <div className="text-7xl opacity-70 select-none ml-6">{club?.logo_emoji}</div>
         </div>
-        <div className="text-2xl">{club?.logo_emoji}</div>
       </div>
 
       {/* Stats Row */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
-          { icon: Trophy, label: 'Posição', value: standing ? `${standing.position}º` : '-', sub: `${standing?.points ?? 0} pts` },
-          { icon: Calendar, label: 'Próximo jogo', value: nextMatch ? formatShortDate(nextMatch.match_date) : 'N/A', sub: nextMatch?.competition ?? '' },
-          { icon: Users, label: 'Elenco', value: squadStats?.total ?? '-', sub: `Média ${squadStats?.avgRating ?? '-'}` },
-          { icon: TrendingUp, label: 'Orçamento', value: formatCurrency(club?.budget ?? 0), sub: 'disponível' },
-        ].map(({ icon: Icon, label, value, sub }) => (
-          <div key={label} className="rounded-xl p-4" style={{ background: '#162032', border: '1px solid #243447' }}>
-            <div className="flex items-center gap-2 mb-2">
-              <Icon size={14} className="text-slate-500" />
-              <span className="text-xs text-slate-500">{label}</span>
+          { icon: Trophy, label: 'POSIÇÃO', value: standing ? `${standing.position}º` : '—', sub: `${standing?.points ?? 0} pontos`, color: '#f59e0b' },
+          { icon: Calendar, label: 'PRÓXIMO JOGO', value: nextMatch ? formatShortDate(nextMatch.match_date) : 'N/A', sub: nextMatch?.competition ?? 'Sem jogos', color: '#3b82f6' },
+          { icon: Users, label: 'ELENCO', value: String(squadStats?.total ?? '—'), sub: `Média ${squadStats?.avgRating ?? '—'}`, color: '#8b5cf6' },
+          { icon: TrendingUp, label: 'ORÇAMENTO', value: formatCurrency(club?.budget ?? 0), sub: 'disponível', color: '#22c55e' },
+        ].map(({ icon: Icon, label, value, sub, color }) => (
+          <div key={label} className="rounded-xl p-4 relative overflow-hidden" style={{ background: '#0e1c2e', border: '1px solid #1a3045' }}>
+            <div className="absolute top-0 right-0 w-16 h-16 rounded-full opacity-10" style={{ background: color, transform: 'translate(25%, -25%)' }} />
+            <div className="flex items-center gap-2 mb-3">
+              <Icon size={13} style={{ color }} />
+              <span className="text-xs font-black tracking-widest uppercase" style={{ color: '#3d5a73' }}>{label}</span>
             </div>
-            <div className="text-xl font-bold text-white">{value}</div>
-            <div className="text-xs text-slate-500 mt-0.5">{sub}</div>
+            <div className="text-xl font-black text-white leading-none">{value}</div>
+            <div className="text-xs mt-1" style={{ color: '#4a6480' }}>{sub}</div>
           </div>
         ))}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
-        {/* Next match */}
-        <div className="rounded-xl" style={{ background: '#162032', border: '1px solid #243447' }}>
-          <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: '#243447' }}>
-            <span className="text-sm font-semibold text-white">Próximo Jogo</span>
-            <Link href="/calendar" className="text-xs text-slate-400 hover:text-green-400 flex items-center gap-1">
-              Ver calendário <ChevronRight size={12} />
-            </Link>
-          </div>
-          <div className="p-4">
-            {nextMatch ? (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <div className="text-sm text-slate-400">{nextMatch.competition} · {nextMatch.round_name}</div>
-                  <div className="text-sm text-slate-400">{formatShortDate(nextMatch.match_date)}</div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <div className="flex-1 text-center">
-                    <div className="text-2xl mb-1">{nextMatch.isHome ? club?.logo_emoji : nextMatch.opponent.logo_emoji}</div>
-                    <div className="text-sm font-semibold text-white">{nextMatch.isHome ? club?.short_name : nextMatch.opponent.name}</div>
-                    {nextMatch.isHome && <div className="text-xs text-green-400 mt-0.5">Casa</div>}
-                  </div>
-                  <div className="text-slate-600 font-bold text-lg">VS</div>
-                  <div className="flex-1 text-center">
-                    <div className="text-2xl mb-1">{!nextMatch.isHome ? club?.logo_emoji : nextMatch.opponent.logo_emoji}</div>
-                    <div className="text-sm font-semibold text-white">{!nextMatch.isHome ? club?.short_name : nextMatch.opponent.name}</div>
-                    {!nextMatch.isHome && <div className="text-xs text-slate-400 mt-0.5">Fora</div>}
-                  </div>
-                </div>
-                <Link
-                  href={`/match/${nextMatch.id}`}
-                  className="w-full py-2.5 rounded-lg text-sm font-semibold flex items-center justify-center gap-2 transition-colors"
-                  style={{ background: '#22c55e', color: '#000' }}
-                >
-                  Jogar Partida <ArrowRight size={14} />
-                </Link>
+      <div className="grid md:grid-cols-3 gap-4">
+        {/* Left 2/3: next match + recent results */}
+        <div className="md:col-span-2 space-y-4">
+          {/* Next match */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0e1c2e', border: '1px solid #1a3045' }}>
+            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #1a3045' }}>
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-4 rounded-full" style={{ background: '#22c55e' }} />
+                <span className="text-xs font-black tracking-widest uppercase text-white">Próximo Confronto</span>
               </div>
-            ) : (
-              <div className="text-center py-6 text-slate-500">Nenhum jogo agendado</div>
-            )}
+              <Link href="/calendar" className="text-xs flex items-center gap-1 hover:text-green-400 transition-colors" style={{ color: '#3d5a73' }}>
+                Calendário <ChevronRight size={11} />
+              </Link>
+            </div>
+            <div className="p-5">
+              {nextMatch ? (
+                <>
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-bold tracking-wide" style={{ color: '#3d5a73' }}>{nextMatch.competition}</span>
+                    <span className="text-xs px-2 py-0.5 rounded font-bold" style={{ background: '#132033', color: '#4a7a9b' }}>{nextMatch.round_name} · {formatShortDate(nextMatch.match_date)}</span>
+                  </div>
+                  <div className="flex items-center">
+                    <div className="flex-1 text-center space-y-2">
+                      <div className="text-5xl">{nextMatch.isHome ? club?.logo_emoji : nextMatch.opponent.logo_emoji}</div>
+                      <div className="text-sm font-black text-white">{nextMatch.isHome ? (club?.short_name ?? club?.name) : nextMatch.opponent.name}</div>
+                      <div className="text-xs font-bold tracking-wide" style={{ color: nextMatch.isHome ? '#22c55e' : '#64748b' }}>
+                        {nextMatch.isHome ? '🏠 CASA' : '✈ FORA'}
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-center px-6 gap-1">
+                      <span className="text-xs font-black tracking-widest" style={{ color: '#1e3348' }}>VS</span>
+                      <div className="w-px h-10" style={{ background: 'linear-gradient(to bottom, transparent, #1a3045, transparent)' }} />
+                    </div>
+                    <div className="flex-1 text-center space-y-2">
+                      <div className="text-5xl">{!nextMatch.isHome ? club?.logo_emoji : nextMatch.opponent.logo_emoji}</div>
+                      <div className="text-sm font-black text-white">{!nextMatch.isHome ? (club?.short_name ?? club?.name) : nextMatch.opponent.name}</div>
+                      <div className="text-xs font-bold tracking-wide" style={{ color: !nextMatch.isHome ? '#22c55e' : '#64748b' }}>
+                        {!nextMatch.isHome ? '🏠 CASA' : '✈ FORA'}
+                      </div>
+                    </div>
+                  </div>
+                  <Link
+                    href={`/match/${nextMatch.id}`}
+                  className="w-full mt-5 py-3 rounded-xl text-sm font-black tracking-wide flex items-center justify-center gap-2 transition-all hover:brightness-110 active:scale-98"
+                  style={{ background: 'linear-gradient(135deg, #16a34a, #22c55e)', color: '#000', boxShadow: '0 4px 15px rgba(34,197,94,0.3)' }}
+                >
+                  ⚽ JOGAR PARTIDA <ArrowRight size={14} />
+                </Link>
+                </>
+              ) : (
+                <div className="text-center py-8 text-slate-600">Nenhum jogo agendado</div>
+              )}
+            </div>
+          </div>
+
+          {/* Recent results */}
+          <div className="rounded-xl overflow-hidden" style={{ background: '#0e1c2e', border: '1px solid #1a3045' }}>
+            <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #1a3045' }}>
+              <div className="flex items-center gap-2">
+                <div className="w-1 h-4 rounded-full" style={{ background: '#3b82f6' }} />
+                <span className="text-xs font-black tracking-widest uppercase text-white">Resultados Recentes</span>
+              </div>
+            </div>
+            <div className="p-2">
+              {recentResults.length === 0 ? (
+                <div className="text-center py-6 text-sm" style={{ color: '#2a4055' }}>Nenhuma partida disputada</div>
+              ) : (
+                <div>
+                  {recentResults.map(r => {
+                    const res = r.scored > r.conceded ? 'W' : r.scored === r.conceded ? 'D' : 'L'
+                    const resColor = res === 'W' ? '#22c55e' : res === 'D' ? '#94a3b8' : '#ef4444'
+                    const resBg = res === 'W' ? 'rgba(34,197,94,0.1)' : res === 'D' ? 'rgba(100,116,139,0.1)' : 'rgba(239,68,68,0.1)'
+                    return (
+                      <div key={r.id} className="flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors hover:bg-white/[0.03]">
+                        <span className="w-6 h-6 text-xs font-black flex items-center justify-center rounded flex-shrink-0" style={{ background: resBg, color: resColor }}>{res}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-sm font-semibold text-white truncate">vs {r.opponent}</div>
+                          <div className="text-xs mt-0.5" style={{ color: '#3d5a73' }}>{formatShortDate(r.date)} · {r.isHome ? 'Casa' : 'Fora'}</div>
+                        </div>
+                        <div className="text-base font-black tabular-nums" style={{ color: resColor }}>{r.scored}–{r.conceded}</div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Recent results */}
-        <div className="rounded-xl" style={{ background: '#162032', border: '1px solid #243447' }}>
-          <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: '#243447' }}>
-            <span className="text-sm font-semibold text-white">Resultados Recentes</span>
+        {/* Right 1/3: News */}
+        <div className="rounded-xl overflow-hidden flex flex-col" style={{ background: '#0e1c2e', border: '1px solid #1a3045' }}>
+          <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid #1a3045' }}>
+            <div className="flex items-center gap-2">
+              <div className="w-1 h-4 rounded-full" style={{ background: '#f59e0b' }} />
+              <span className="text-xs font-black tracking-widest uppercase text-white">Manchetes</span>
+            </div>
+            <Link href="/news" className="text-xs flex items-center gap-1 hover:text-yellow-400 transition-colors" style={{ color: '#3d5a73' }}>
+              Todas <ChevronRight size={11} />
+            </Link>
           </div>
-          <div className="p-2">
-            {recentResults.length === 0 ? (
-              <div className="text-center py-6 text-slate-500 text-sm">Nenhuma partida disputada</div>
+          <div className="flex-1">
+            {recentNews.length === 0 ? (
+              <div className="text-center py-8 text-sm" style={{ color: '#2a4055' }}>Nenhuma notícia</div>
             ) : (
-              <div className="space-y-1">
-                {recentResults.map(r => {
-                  const result = r.scored > r.conceded ? 'W' : r.scored === r.conceded ? 'D' : 'L'
+              <div>
+                {recentNews.map((n, i) => {
+                  const icon = n.type === 'match' ? '⚽' : n.type === 'transfer' ? '🔄' : n.type === 'manager' ? '👔' : n.type === 'finance' ? '💰' : '📰'
+                  const tagColor = n.type === 'match' ? '#22c55e' : n.type === 'transfer' ? '#3b82f6' : n.type === 'manager' ? '#f59e0b' : '#8b5cf6'
                   return (
-                    <div key={r.id} className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-white/5 transition-colors">
-                      <span className={`text-xs font-bold w-5 h-5 flex items-center justify-center rounded ${
-                        result === 'W' ? 'result-w' : result === 'D' ? 'result-d' : 'result-l'
-                      }`}>{result}</span>
+                    <Link key={n.id} href="/news" className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03]" style={{ borderBottom: i < recentNews.length - 1 ? '1px solid #111f2e' : undefined }}>
+                      <span className="text-base flex-shrink-0 mt-0.5">{icon}</span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm text-white truncate">vs {r.opponent}</div>
-                        <div className="text-xs text-slate-500">{formatShortDate(r.date)} · {r.isHome ? 'Casa' : 'Fora'}</div>
+                        <div className="text-xs font-black tracking-wide uppercase mb-1" style={{ color: tagColor }}>{n.type ?? 'geral'}</div>
+                        <div className="text-sm text-white leading-snug line-clamp-2">{n.headline}</div>
+                        <div className="text-xs mt-1" style={{ color: '#2a4055' }}>{formatShortDate(n.published_at)}</div>
                       </div>
-                      <div className="text-sm font-bold text-white font-number">{r.scored}-{r.conceded}</div>
-                    </div>
+                    </Link>
                   )
                 })}
               </div>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* News */}
-      <div className="rounded-xl" style={{ background: '#162032', border: '1px solid #243447' }}>
-        <div className="flex items-center justify-between p-4 border-b" style={{ borderColor: '#243447' }}>
-          <span className="text-sm font-semibold text-white">Últimas Notícias</span>
-          <Link href="/news" className="text-xs text-slate-400 hover:text-green-400 flex items-center gap-1">
-            Ver todas <ChevronRight size={12} />
-          </Link>
-        </div>
-        <div className="divide-y" style={{ borderColor: '#1c2b3a' }}>
-          {recentNews.length === 0 ? (
-            <div className="text-center py-6 text-slate-500 text-sm">Nenhuma notícia</div>
-          ) : (
-            recentNews.map(n => (
-              <Link key={n.id} href="/news" className="flex items-start gap-3 p-4 hover:bg-white/5 transition-colors">
-                <div className={`mt-0.5 text-xs px-2 py-1 rounded-full font-medium flex-shrink-0 ${
-                  n.type === 'match' ? 'result-w' : n.type === 'transfer' ? 'bg-blue-500/20 text-blue-400 border border-blue-400/30' : 'bg-slate-500/20 text-slate-400 border border-slate-400/30'
-                }`}>
-                  {n.type === 'match' ? '⚽' : n.type === 'transfer' ? '🔄' : n.type === 'manager' ? '👔' : '📰'}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm text-white leading-snug">{n.headline}</div>
-                  <div className="text-xs text-slate-500 mt-1">{formatShortDate(n.published_at)}</div>
-                </div>
-              </Link>
-            ))
-          )}
         </div>
       </div>
     </div>

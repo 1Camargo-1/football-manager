@@ -115,32 +115,52 @@ export default function AcademyPage() {
     setPromoting(playerId)
     try {
       const supabase = createClient()
+      const idx = players.indexOf(player)
+      const pace = 50 + Math.floor(player.potential * 0.3)
+      const shooting = 40 + Math.floor(player.potential * 0.3)
+      const passing = 40 + Math.floor(player.potential * 0.3)
+      const defending = 40 + Math.floor(player.potential * 0.25)
+      const physicality = 50 + Math.floor(player.potential * 0.2)
+      const dribbling = 45 + Math.floor(player.potential * 0.3)
+
+      // Try RPC first (bypasses RLS)
+      const { error: rpcError } = await supabase.rpc('promote_youth_player', {
+        p_name: player.name, p_club_id: club.id, p_position: player.position,
+        p_age: player.age, p_overall: player.overall, p_potential: player.potential,
+        p_jersey_number: 40 + (idx % 59), p_pace: pace, p_shooting: shooting,
+        p_passing: passing, p_defending: defending, p_physicality: physicality,
+        p_dribbling: dribbling,
+        p_value: player.potential * 80000,
+        p_wage: 3000 + player.potential * 200,
+      })
+
+      if (!rpcError) {
+        setPlayers(prev => prev.filter(p => p.id !== playerId))
+        setToast(`${player.name} promovido ao elenco!`)
+        setPromoting(null)
+        setTimeout(() => setToast(null), 3000)
+        return
+      }
+
+      // Fallback: direct insert
       const { error } = await supabase.from('players').insert({
-        name: player.name,
-        club_id: club.id,
-        position: player.position,
-        age: player.age,
-        overall: player.overall,
-        potential: player.potential,
-        jersey_number: 40 + (players.indexOf(player) % 59),
-        pace: 50 + Math.floor(player.potential * 0.3),
-        shooting: 40 + Math.floor(player.potential * 0.3),
-        passing: 40 + Math.floor(player.potential * 0.3),
-        defending: 40 + Math.floor(player.potential * 0.25),
-        physicality: 50 + Math.floor(player.potential * 0.2),
-        dribbling: 45 + Math.floor(player.potential * 0.3),
+        name: player.name, club_id: club.id, position: player.position,
+        age: player.age, overall: player.overall, potential: player.potential,
+        jersey_number: 40 + (idx % 59), pace, shooting, passing, defending,
+        physicality, dribbling,
         value: player.potential * 80000,
         wage: 3000 + player.potential * 200,
-        morale: 85,
-        contract_end: '2029-06-30',
+        morale: 85, contract_end: '2029-06-30',
       })
       if (!error) {
         setPlayers(prev => prev.filter(p => p.id !== playerId))
         setToast(`${player.name} promovido ao elenco!`)
       } else {
-        setToast('Erro ao promover jogador.')
+        console.error('Promote error:', error)
+        setToast('Erro ao promover. Aprovação do banco pendente.')
       }
-    } catch {
+    } catch (e) {
+      console.error('Promote exception:', e)
       setToast('Erro ao promover jogador.')
     }
     setPromoting(null)
