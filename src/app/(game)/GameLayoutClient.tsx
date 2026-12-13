@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { href: '/dashboard', icon: Home, label: 'Dashboard', section: 'main' },
   { href: '/squad', icon: Users, label: 'Elenco', section: 'main' },
   { href: '/tactics', icon: Sliders, label: 'Táticas', section: 'main' },
+  { href: '/academy', icon: Users, label: 'Base', section: 'main' },
   { href: '/calendar', icon: Calendar, label: 'Calendário', section: 'main' },
   { href: '/match', icon: Trophy, label: 'Partidas', section: 'main' },
   { href: '/transfers', icon: ArrowLeftRight, label: 'Transferências', section: 'club' },

@@ -5,6 +5,7 @@ import { useGameStore } from '@/lib/store'
 import { getPositionColor, getRatingBg, getAttrColor, formatCurrency, getPositionGroup } from '@/lib/utils'
 import type { Player } from '@/types/game'
 import { Search, Filter, TrendingUp } from 'lucide-react'
+import { PlayerAvatar } from '@/components/game/PlayerAvatar'
 
 type SortKey = 'overall' | 'name' | 'age' | 'value' | 'pace' | 'shooting' | 'passing' | 'defending'
 type FilterGroup = 'all' | 'GK' | 'DEF' | 'MID' | 'ATT'
@@ -34,8 +35,11 @@ function PlayerCard({ player, onClick, selected }: { player: Player; onClick: ()
         border: `1px solid ${selected ? '#22c55e' : '#243447'}`,
       }}
     >
-      <div className={`w-10 h-10 rounded-lg flex items-center justify-center text-xs font-bold border ${ratingStyle}`}>
-        {player.overall}
+      <div className="relative">
+        <PlayerAvatar playerId={player.id} nationality={(player as unknown as Record<string,unknown>)?.nationality?.name?.slice(0,2)?.toLowerCase() as string} size={40}/>
+        <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded text-xs font-bold flex items-center justify-center border ${ratingStyle}`} style={{ fontSize: '9px' }}>
+          {player.overall}
+        </div>
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
