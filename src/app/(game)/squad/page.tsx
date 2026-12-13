@@ -36,7 +36,7 @@ function PlayerCard({ player, onClick, selected }: { player: Player; onClick: ()
       }}
     >
       <div className="relative">
-        <PlayerAvatar playerId={player.id} nationality={(player as unknown as Record<string,unknown>)?.nationality?.name?.slice(0,2)?.toLowerCase() as string} size={40}/>
+        <PlayerAvatar playerId={player.id} nationality={String((player as Record<string, Record<string,unknown>>)?.nationality?.name ?? '').slice(0, 2).toLowerCase()} size={40}/>
         <div className={`absolute -bottom-1 -right-1 w-5 h-5 rounded text-xs font-bold flex items-center justify-center border ${ratingStyle}`} style={{ fontSize: '9px' }}>
           {player.overall}
         </div>

@@ -94,6 +94,19 @@ export async function POST(request: Request) {
 
     await updateStandings(supabase, match, homeScore, awayScore)
 
+    // Simulate all other matches in the same round (fire-and-forget, non-blocking)
+    if (match.round_number != null && match.competition_season_id != null) {
+      fetch(`${process.env.NEXT_PUBLIC_SITE_URL ?? 'https://football-manager-camargo5.vercel.app'}/api/game/advance-round`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          competitionSeasonId: match.competition_season_id,
+          roundNumber: match.round_number,
+          managerClubId,
+        }),
+      }).catch(() => null)
+    }
+
     const news = generateMatchNews(
       { ...match, home_score: homeScore, away_score: awayScore, match_data: matchData } as unknown as Match,
       match.home_club as Club,
