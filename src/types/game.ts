@@ -203,6 +203,7 @@ export interface Tactics {
   tempo: Tempo
   play_through: 'left' | 'center' | 'right' | 'mixed'
   cross_preference: 'early' | 'mixed' | 'late'
+  fullback_behavior?: 'overlap' | 'stay' | 'rotate'
   set_piece_routine?: object
   player_positions: PlayerTacticalRole[]
   is_active: boolean

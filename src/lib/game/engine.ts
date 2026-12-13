@@ -60,7 +60,7 @@ const COMMENTARY_POOL = {
   ],
 }
 
-function pickComment(type: keyof typeof COMMENTARY_POOL, vars: Record<string, string> = ''): string {
+function pickComment(type: keyof typeof COMMENTARY_POOL, vars: Record<string, string> = {}): string {
   const pool = COMMENTARY_POOL[type]
   const template = pool[Math.floor(Math.random() * pool.length)]
   return template.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? k)
@@ -330,35 +330,98 @@ export function simulateMatch(input: SimulationInput): {
   }
 }
 
+
 export function simulateLiveMatch(
-  input: SimulationInput,
-  onMinute: (minute: number, events: MatchEvent[], homeScore: number, awayScore: number) => void
-): Promise<{ homeScore: number; awayScore: number; matchData: MatchData }> {
-  return new Promise((resolve) => {
-    const result = simulateMatch(input)
-    let currentMinute = 0
+  input: { homeRating: number; awayRating: number; matchId: number },
+  onEvent: (event: MatchEvent, minute: number, homeScore: number, awayScore: number) => void,
+  onFinish: (homeScore: number, awayScore: number, matchData: MatchData) => void
+): () => void {
+  const rng = seededRandom(input.matchId * 13 + Date.now() % 9999)
 
-    const events = [...result.matchData.events].sort((a, b) => a.minute - b.minute)
-    let homeScore = 0
-    let awayScore = 0
+  const homeXG = clamp(1.3 * (input.homeRating / (input.awayRating || 70)) * 1.1, 0.3, 4.5)
+  const awayXG = clamp(1.3 * (input.awayRating / (input.homeRating || 70)), 0.3, 4.5)
 
-    const interval = setInterval(() => {
-      currentMinute += 1
-      if (currentMinute > 95) {
-        clearInterval(interval)
-        resolve(result)
-        return
+  const homeGoals = poissonRandom(homeXG, rng)
+  const awayGoals = poissonRandom(awayXG, rng)
+
+  const NAMES = ['Silva', 'Santos', 'Oliveira', 'Costa', 'Souza', 'Ferreira', 'Lima', 'Pereira', 'Alves', 'Gomes']
+  const pickName = () => NAMES[Math.floor(rng() * NAMES.length)]
+
+  const goalEvents: Array<{ minute: number; isHome: boolean }> = []
+  for (let i = 0; i < homeGoals; i++) goalEvents.push({ minute: Math.floor(rng() * 90) + 1, isHome: true })
+  for (let i = 0; i < awayGoals; i++) goalEvents.push({ minute: Math.floor(rng() * 90) + 1, isHome: false })
+  goalEvents.sort((a, b) => a.minute - b.minute)
+
+  const chanceMins: number[] = []
+  for (let i = 0; i < 6 + Math.floor(rng() * 6); i++) chanceMins.push(Math.floor(rng() * 90) + 1)
+  const yellowMins: number[] = []
+  for (let i = 0; i < 2 + Math.floor(rng() * 4); i++) yellowMins.push(Math.floor(rng() * 90) + 1)
+
+  const allPreEvents: Array<MatchEvent & { _min: number }> = []
+  for (const g of goalEvents) {
+    allPreEvents.push({ _min: g.minute, minute: g.minute, type: 'goal', playerName: pickName(), clubId: g.isHome ? 1 : 2, description: 'Gol!' })
+  }
+  for (const m of chanceMins) {
+    allPreEvents.push({ _min: m, minute: m, type: 'chance', playerName: pickName(), clubId: rng() < 0.5 ? 1 : 2, description: 'Chance perdida' })
+  }
+  for (const m of yellowMins) {
+    allPreEvents.push({ _min: m, minute: m, type: 'yellow_card', playerName: pickName(), clubId: rng() < 0.5 ? 1 : 2, description: 'Cartão amarelo' })
+  }
+  allPreEvents.sort((a, b) => a._min - b._min)
+
+  let currentMinute = 0
+  let liveHome = 0
+  let liveAway = 0
+  let stopped = false
+
+  const interval = setInterval(() => {
+    if (stopped) { clearInterval(interval); return }
+    currentMinute++
+
+    if (currentMinute === 46) {
+      onEvent({ minute: 45, type: 'substitution', clubId: 1, description: 'Intervalo' }, 45, liveHome, liveAway)
+    }
+
+    if (currentMinute > 95) {
+      clearInterval(interval)
+
+      const homeShots = homeGoals * 4 + Math.floor(rng() * 8) + 2
+      const awayShots = awayGoals * 4 + Math.floor(rng() * 8) + 2
+      const homePoss = Math.round(clamp(45 + (input.homeRating - input.awayRating) * 0.3 + rng() * 10 - 5, 30, 70))
+
+      const matchData: MatchData = {
+        events: allPreEvents.map(({ _min: _, ...e }) => e),
+        stats: {
+          possession: [homePoss, 100 - homePoss],
+          shots: [homeShots, awayShots],
+          shots_on_target: [homeGoals + Math.floor(rng() * 4) + 1, awayGoals + Math.floor(rng() * 4) + 1],
+          corners: [Math.floor(rng() * 8) + 1, Math.floor(rng() * 8) + 1],
+          fouls: [Math.floor(rng() * 12) + 4, Math.floor(rng() * 12) + 4],
+          yellow_cards: [Math.floor(rng() * 4), Math.floor(rng() * 4)],
+          red_cards: [0, 0],
+          offsides: [Math.floor(rng() * 5), Math.floor(rng() * 5)],
+          saves: [Math.floor(rng() * 4), Math.floor(rng() * 4)],
+          xg: [parseFloat((homeGoals * 0.8 + rng() * 0.8).toFixed(2)), parseFloat((awayGoals * 0.8 + rng() * 0.8).toFixed(2))],
+        },
+        home_lineup: [],
+        away_lineup: [],
+        home_subs: [],
+        away_subs: [],
+        commentary: ['Bola rolando!', 'Fim de jogo!'],
       }
+      onFinish(liveHome, liveAway, matchData)
+      return
+    }
 
-      const minuteEvents = events.filter(e => e.minute === currentMinute)
-      for (const ev of minuteEvents) {
-        if (ev.type === 'goal' || ev.type === 'penalty') {
-          if (ev.clubId === input.homeTeam.clubId) homeScore++
-          else awayScore++
-        }
+    const minuteEvents = allPreEvents.filter(e => e._min === currentMinute)
+    for (const ev of minuteEvents) {
+      if (ev.type === 'goal') {
+        if (ev.clubId === 1) liveHome++
+        else liveAway++
       }
+      onEvent(ev, currentMinute, liveHome, liveAway)
+    }
+  }, 300)
 
-      onMinute(currentMinute, minuteEvents, homeScore, awayScore)
-    }, 500) // 500ms per minute for live simulation
-  })
+  return () => { stopped = true; clearInterval(interval) }
 }

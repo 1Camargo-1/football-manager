@@ -116,7 +116,6 @@ export default function LandingPage() {
                   style={{
                     background: '#162032',
                     border: '1px solid #243447',
-                    focusRingColor: '#22c55e'
                   }}
                 />
               </div>

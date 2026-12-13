@@ -59,8 +59,10 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
         setLiveAway(data.away_score)
         setCurrentMinute(90)
         setGameState('fulltime')
-        setPossession(md.stats?.possession ?? 50)
-        setShots({ home: md.stats?.shots?.home ?? 0, away: md.stats?.shots?.away ?? 0 })
+        const poss = md.stats?.possession
+        setPossession(Array.isArray(poss) ? poss[0] : 50)
+        const shotsArr = md.stats?.shots
+        setShots({ home: Array.isArray(shotsArr) ? shotsArr[0] : 0, away: Array.isArray(shotsArr) ? shotsArr[1] : 0 })
       }
     }
     setLoading(false)
@@ -85,10 +87,10 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
         setLiveAway(awayScore)
         setLiveEvents(prev => [event, ...prev].slice(0, 50))
         setPossession(45 + Math.round(Math.random() * 10))
-        if (event.type === 'shot' || event.type === 'goal') {
+        if (event.type === 'goal' || event.type === 'chance') {
           setShots(prev => ({
-            home: prev.home + (event.team === 'home' ? 1 : 0),
-            away: prev.away + (event.team === 'away' ? 1 : 0),
+            home: prev.home + (event.clubId === match.home_club_id ? 1 : 0),
+            away: prev.away + (event.clubId === match.away_club_id ? 1 : 0),
           }))
         }
 
@@ -97,7 +99,6 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
       async (finalHomeScore: number, finalAwayScore: number, matchData: MatchData) => {
         setGameState('fulltime')
         setCurrentMinute(90)
-        // Save to database
         await fetch('/api/game/match', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -123,10 +124,12 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
   const getEventIcon = (type: MatchEvent['type']) => {
     switch (type) {
       case 'goal': return '⚽'
+      case 'own_goal': return '⚽'
+      case 'penalty': return '⚽'
       case 'yellow_card': return '🟨'
       case 'red_card': return '🟥'
       case 'substitution': return '🔄'
-      case 'shot': return '🎯'
+      case 'chance': return '🎯'
       case 'save': return '🧤'
       default: return '⚡'
     }
@@ -135,6 +138,7 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
   const getEventColor = (type: MatchEvent['type']) => {
     switch (type) {
       case 'goal': return '#22c55e'
+      case 'penalty': return '#22c55e'
       case 'yellow_card': return '#f59e0b'
       case 'red_card': return '#ef4444'
       default: return '#64748b'
@@ -284,19 +288,19 @@ export default function MatchPage({ params }: { params: Promise<{ id: string }> 
             {liveEvents.map((event, i) => (
               <div key={i} className={`flex items-center gap-3 px-4 py-2.5 ${event.type === 'goal' ? 'goal-pop' : ''}`}
                 style={event.type === 'goal' ? { background: 'rgba(34,197,94,0.05)' } : {}}>
-                <span className="text-xs font-bold text-slate-500 w-8 font-number">{event.minute}'</span>
+                <span className="text-xs font-bold text-slate-500 w-8 font-number">{event.minute}&apos;</span>
                 <span className="text-base">{getEventIcon(event.type)}</span>
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm text-white">{event.player_name}</span>
-                  {event.team === 'home' ? (
+                  <span className="text-sm text-white">{event.playerName}</span>
+                  {event.clubId === match.home_club_id ? (
                     <span className="text-xs text-slate-500 ml-2">{match.home_club.short_name}</span>
                   ) : (
                     <span className="text-xs text-slate-500 ml-2">{match.away_club.short_name}</span>
                   )}
                 </div>
-                {event.type === 'goal' && (
-                  <span className="text-xs font-bold" style={{ color: '#22c55e' }}>
-                    {event.team === 'home' ? liveHome : liveAway}-{event.team === 'home' ? liveAway : liveHome}
+                {(event.type === 'goal' || event.type === 'penalty') && (
+                  <span className="text-xs font-bold" style={{ color: getEventColor(event.type) }}>
+                    {liveHome}-{liveAway}
                   </span>
                 )}
               </div>

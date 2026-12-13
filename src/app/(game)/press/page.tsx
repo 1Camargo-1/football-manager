@@ -50,18 +50,12 @@ export default function PressPage() {
     if (!club || !manager) return
     setPosting(true)
 
-    const responses = generatePressConferenceResponses({
-      managerName: manager.name,
-      clubName: club.name,
-      standing: standingPos ?? 5,
-      answers: Object.values(answered),
-    })
-
-    const content = Object.entries(answered).map(([qId, _]) => {
+    const content = Object.entries(answered).map(([qId]) => {
       const q = QUESTIONS.find(q => q.id === qId)
-      const response = responses[qId] ?? 'Sem comentários adicionais.'
-      return `📰 Jornalista: "${q?.question}"\n\n${manager.name}: "${response}"`
-    }).join('\n\n---\n\n')
+      if (!q) return ''
+      const response = generatePressConferenceResponses(q.question, club.name, 'upcoming', standingPos ?? 5)
+      return `📰 Jornalista: "${q.question}"\n\n${manager.name}: "${response}"`
+    }).filter(Boolean).join('\n\n---\n\n')
 
     await supabase.from('news').insert({
       headline: `Coletiva: ${manager.name} fala sobre a situação do ${club.name}`,
@@ -101,13 +95,7 @@ export default function PressPage() {
 
       <div className="space-y-3">
         {QUESTIONS.map(q => {
-          const responses = generatePressConferenceResponses({
-            managerName: manager?.name ?? '',
-            clubName: club?.name ?? '',
-            standing: standingPos ?? 5,
-            answers: [],
-          })
-          const autoAnswer = responses[q.id] ?? ''
+          const autoAnswer = generatePressConferenceResponses(q.question, club?.name ?? '', 'upcoming', standingPos ?? 5)
 
           return (
             <div key={q.id} className="rounded-xl p-4" style={{ background: '#162032', border: `1px solid ${answered[q.id] ? '#22c55e' : '#243447'}` }}>
