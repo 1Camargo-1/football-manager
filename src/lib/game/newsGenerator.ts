@@ -268,7 +268,7 @@ export function generateSponsorshipNews(club: Club, sponsorName: string, annualV
 
 A diretoria do clube expressou satisfação com o novo parceiro: "Esta parceria representa um importante passo para o clube. Estamos animados com as possibilidades que surgem com este acordo."
 
-A ${sponsorName} também manifestou entusiasmo: "Apoiar o ${club.name} é um privilégio. Acreditamos nos valores do clube e estamos felizes em fazer parte desta família."`,
+A ${sponsorName} também manifestou entusiasmo: "Apoiar o ${club.name} é um privilégio. Acreditamos nos valores do clube e estamos felizes em fazer parte desta família."`
 
   return { headline, content }
 }
