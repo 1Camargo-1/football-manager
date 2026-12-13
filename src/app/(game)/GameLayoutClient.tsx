@@ -7,22 +7,22 @@ import { useGameStore } from '@/lib/store'
 import {
   Home, Users, Sliders, Calendar, ArrowLeftRight,
   Newspaper, Trophy, MessageSquare, DollarSign,
-  Bell, LogOut, Menu, X, ChevronRight
+  Bell, LogOut, Menu, X, ChevronRight, Settings, GraduationCap
 } from 'lucide-react'
 
 const NAV_ITEMS = [
   { href: '/dashboard', icon: Home, label: 'Dashboard', section: 'main' },
   { href: '/squad', icon: Users, label: 'Elenco', section: 'main' },
   { href: '/tactics', icon: Sliders, label: 'Táticas', section: 'main' },
-  { href: '/academy', icon: Users, label: 'Base', section: 'main' },
+  { href: '/academy', icon: GraduationCap, label: 'Base', section: 'main' },
   { href: '/calendar', icon: Calendar, label: 'Calendário', section: 'main' },
-  { href: '/match', icon: Trophy, label: 'Partidas', section: 'main' },
   { href: '/transfers', icon: ArrowLeftRight, label: 'Transferências', section: 'club' },
   { href: '/finances', icon: DollarSign, label: 'Finanças', section: 'club' },
   { href: '/competitions', icon: Trophy, label: 'Competições', section: 'global' },
   { href: '/news', icon: Newspaper, label: 'Notícias', section: 'global' },
   { href: '/inbox', icon: MessageSquare, label: 'Caixa de entrada', section: 'global' },
   { href: '/press', icon: MessageSquare, label: 'Imprensa', section: 'global' },
+  { href: '/settings', icon: Settings, label: 'Configurações', section: 'global' },
 ]
 
 function NavItem({ href, icon: Icon, label, active }: { href: string; icon: React.ComponentType<{ size?: number; className?: string }>; label: string; active: boolean }) {
