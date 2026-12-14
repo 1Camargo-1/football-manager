@@ -36,11 +36,13 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
   const supabase = createClient()
   const { club, manager, reset, unreadCount } = useGameStore()
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [hoveredHref, setHoveredHref] = useState<string | null>(null)
 
   async function handleLogout() {
     await supabase.auth.signOut()
     reset()
-    router.push('/')
+    if (typeof window !== 'undefined') localStorage.clear()
+    window.location.href = '/'
   }
 
   function NavItem({ href, icon: Icon, label, active }: {
@@ -49,22 +51,29 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
     label: string
     active: boolean
   }) {
+    const hovered = hoveredHref === href
     return (
       <Link href={href}
         onClick={() => setSidebarOpen(false)}
-        className="group flex items-center gap-3 px-4 py-2 text-sm font-semibold transition-all relative"
+        onMouseEnter={() => setHoveredHref(href)}
+        onMouseLeave={() => setHoveredHref(null)}
+        className="flex items-center gap-3 px-4 py-2.5 text-sm font-semibold transition-all relative"
         style={active ? {
           color: '#00e676',
-          background: 'linear-gradient(90deg, rgba(0,230,118,0.08) 0%, transparent 100%)',
+          background: 'linear-gradient(90deg, rgba(0,230,118,0.1) 0%, transparent 100%)',
           borderLeft: '3px solid #00e676',
+        } : hovered ? {
+          color: '#c8dce8',
+          background: 'rgba(255,255,255,0.04)',
+          borderLeft: '3px solid rgba(255,255,255,0.1)',
         } : {
-          color: '#3a5068',
+          color: '#6b8fa8',
           borderLeft: '3px solid transparent',
         }}
       >
-        <Icon size={15} style={{ color: active ? '#00e676' : '#2a4055' }} />
+        <Icon size={15} style={{ color: active ? '#00e676' : hovered ? '#c8dce8' : '#4a7a9b' }} />
         <span style={{ letterSpacing: '0.01em' }}>{label}</span>
-        {active && <ChevronRight size={11} className="ml-auto" style={{ color: '#00e676', opacity: 0.5 }} />}
+        {active && <ChevronRight size={11} className="ml-auto" style={{ color: '#00e676', opacity: 0.6 }} />}
       </Link>
     )
   }
@@ -92,7 +101,7 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
           </div>
           <div>
             <div className="text-sm font-black text-white leading-tight">{club?.name ?? '...'}</div>
-            <div className="text-xs mt-0.5" style={{ color: '#2a4055' }}>{manager?.name ?? ''}</div>
+            <div className="text-xs mt-0.5" style={{ color: '#5a8099' }}>{manager?.name ?? ''}</div>
           </div>
           {/* EA FC style rating badge */}
           <div className="flex items-center gap-1.5 mt-1">
@@ -109,7 +118,7 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
           const items = NAV_ITEMS.filter(i => i.section === section.key)
           return (
             <div key={section.key} className="mb-3">
-              <div className="px-4 pb-1 text-xs font-black tracking-[0.15em] uppercase" style={{ color: '#152233' }}>
+              <div className="px-4 pb-1 text-xs font-black tracking-[0.15em] uppercase" style={{ color: '#3a6080' }}>
                 {section.label}
               </div>
               {items.map(item => (
@@ -125,10 +134,10 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
       {/* Bottom */}
       <div className="px-2 py-3 space-y-0.5" style={{ borderTop: '1px solid #0d1f2e' }}>
         <Link href="/inbox"
-          className="flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-semibold transition-all"
-          style={{ color: '#2a4055' }}
+          className="flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:bg-white/5"
+          style={{ color: '#6b8fa8' }}
         >
-          <Bell size={15} style={{ color: '#1e3348' }} />
+          <Bell size={15} style={{ color: '#4a7a9b' }} />
           <span>Notificações</span>
           {unreadCount > 0 && (
             <span className="ml-auto text-xs px-1.5 py-0.5 rounded font-black" style={{ background: '#00e676', color: '#000' }}>
@@ -137,10 +146,10 @@ export default function GameLayoutClient({ children }: { children: React.ReactNo
           )}
         </Link>
         <button onClick={handleLogout}
-          className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-semibold transition-all"
-          style={{ color: '#2a4055' }}
+          className="w-full flex items-center gap-3 px-4 py-2 rounded-lg text-sm font-semibold transition-all hover:bg-white/5"
+          style={{ color: '#6b8fa8' }}
         >
-          <LogOut size={15} style={{ color: '#1e3348' }} />
+          <LogOut size={15} style={{ color: '#4a7a9b' }} />
           <span>Sair</span>
         </button>
       </div>
