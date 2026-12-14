@@ -31,9 +31,9 @@ export default function SettingsPage() {
         // Fallback: manual deletes
         await supabase.from('managers').delete().eq('user_id', user.id)
         await supabase.from('news').delete().gte('id', 0)
-        // Reset matches
+        // Reset matches (home_score/away_score allow null after migration)
         const { error: matchErr } = await supabase.from('matches')
-          .update({ status: 'scheduled', home_score: null, away_score: null, match_data: null })
+          .update({ status: 'scheduled', home_score: null, away_score: null, match_data: null, attendance: null })
           .eq('status', 'completed')
         if (matchErr) console.error('Match reset error:', matchErr)
         // Reset standings
