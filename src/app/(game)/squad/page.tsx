@@ -312,7 +312,7 @@ export default function SquadPage() {
     })
     .sort((a, b) => {
       if (sortKey === 'name') return a.name.localeCompare(b.name)
-      return ((b as Record<string, unknown>)[sortKey] as number) - ((a as Record<string, unknown>)[sortKey] as number)
+      return ((b as unknown as Record<string, unknown>)[sortKey] as number) - ((a as unknown as Record<string, unknown>)[sortKey] as number)
     })
 
   const groups: FilterGroup[] = ['all', 'GK', 'DEF', 'MID', 'ATT']
@@ -430,15 +430,15 @@ export default function SquadPage() {
                   <AttrBar value={selectedPlayer.passing ?? 0} label="PAS" />
                   <AttrBar value={selectedPlayer.dribbling ?? 0} label="DRI" />
                   <AttrBar value={selectedPlayer.defending ?? 0} label="DEF" />
-                  <AttrBar value={(selectedPlayer as Record<string, unknown>).physicality as number ?? 0} label="FIS" />
+                  <AttrBar value={selectedPlayer.physical ?? 0} label="FIS" />
                 </div>
 
                 <div className="grid grid-cols-2 gap-2 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
                   {[
                     ['Valor', formatCurrency(selectedPlayer.value)],
-                    ['Salário', formatCurrency(selectedPlayer.wage) + '/m'],
+                    ['Salário', formatCurrency(selectedPlayer.weekly_wage) + '/sem'],
                     ['Potencial', String(selectedPlayer.potential)],
-                    ['Contrato', selectedPlayer.contract_end ? new Date(selectedPlayer.contract_end).getFullYear().toString() : '—'],
+                    ['Contrato', selectedPlayer.contract_expires ? new Date(selectedPlayer.contract_expires).getFullYear().toString() : '—'],
                   ].map(([label, value]) => (
                     <div key={label} className="rounded-lg p-2.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
                       <div className="text-xs" style={{ color: '#3d5a73' }}>{label}</div>
