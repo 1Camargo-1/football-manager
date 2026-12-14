@@ -179,14 +179,14 @@ export default function AcademyPage() {
 
   if (!club) {
     return (
-      <div style={{ background: '#080c14', minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ color: '#64748b' }}>Carregando...</p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '50vh' }}>
+        <p style={{ color: '#1e3348', fontWeight: 700 }}>Carregando...</p>
       </div>
     )
   }
 
   return (
-    <div className="p-6" style={{ background: '#080c14', minHeight: '100vh' }}>
+    <div className="max-w-7xl mx-auto pb-8">
       {toast && (
         <div className="fixed top-6 right-6 z-50 px-4 py-3 rounded-xl text-sm font-medium text-white shadow-2xl" style={{ background: '#10b981' }}>
           {toast}
@@ -194,18 +194,18 @@ export default function AcademyPage() {
       )}
 
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-white">Categorias de Base</h1>
-        <p className="text-slate-400 text-sm mt-1">{club.name} — Formando as próximas estrelas</p>
+        <h1 className="text-3xl font-black text-white tracking-tight">Categorias de Base</h1>
+        <p className="text-sm mt-1" style={{ color: '#1e3348' }}>{club.name} — Formando as próximas estrelas</p>
       </div>
 
-      <div className="grid grid-cols-4 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
         {[
-          { label: 'Total de jovens', value: stats.total, color: '#3b82f6' },
-          { label: 'Potencial médio', value: stats.avgPotential, color: '#10b981' },
-          { label: 'Alto potencial (80+)', value: stats.highPotential, color: '#f59e0b' },
-          { label: 'Prontos p/ promoção', value: stats.readyToPromote, color: '#8b5cf6' },
+          { label: 'Total de jovens', value: stats.total, color: '#60a5fa' },
+          { label: 'Potencial médio', value: stats.avgPotential, color: '#00e676' },
+          { label: 'Alto potencial (80+)', value: stats.highPotential, color: '#fbbf24' },
+          { label: 'Prontos p/ promoção', value: stats.readyToPromote, color: '#a78bfa' },
         ].map(s => (
-          <div key={s.label} className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
+          <div key={s.label} className="rounded-xl p-4" style={{ background: '#060d14', border: '1px solid #0a1825' }}>
             <div className="text-3xl font-bold" style={{ color: s.color }}>{s.value}</div>
             <div className="text-slate-400 text-sm mt-1">{s.label}</div>
           </div>
@@ -235,8 +235,8 @@ export default function AcademyPage() {
           const catColor = CATEGORY_COLORS[player.category]
           const isReady = player.monthsToPromotion <= 3
           return (
-            <div key={player.id} className="rounded-xl p-4 transition-all hover:scale-[1.02]"
-              style={{ background: 'rgba(255,255,255,0.04)', border: `1px solid ${isReady ? 'rgba(16,185,129,0.4)' : 'rgba(255,255,255,0.08)'}` }}>
+            <div key={player.id} className="rounded-xl p-4 transition-all hover:brightness-110"
+              style={{ background: '#060d14', border: `1px solid ${isReady ? 'rgba(0,230,118,0.3)' : '#0a1825'}` }}>
               <div className="flex items-center gap-3 mb-3">
                 <SimpleAvatar size={48} seed={player.id} />
                 <div className="flex-1 min-w-0">
@@ -277,10 +277,10 @@ export default function AcademyPage() {
               </div>
 
               <button onClick={() => promotePlayer(player.id)}
-                disabled={!isReady || promoting === player.id}
+                disabled={promoting === player.id}
                 className="w-full py-2 rounded-lg text-xs font-semibold transition-all"
-                style={{ background: isReady?'rgba(16,185,129,0.15)':'rgba(255,255,255,0.05)', color: isReady?'#10b981':'#475569', border:`1px solid ${isReady?'rgba(16,185,129,0.3)':'rgba(255,255,255,0.08)'}`, cursor:isReady?'pointer':'not-allowed' }}>
-                {promoting===player.id ? 'Promovendo...' : isReady ? '⬆ Promover ao elenco' : `${player.monthsToPromotion} meses restantes`}
+                style={{ background: isReady?'rgba(16,185,129,0.2)':'rgba(59,130,246,0.15)', color: isReady?'#10b981':'#60a5fa', border:`1px solid ${isReady?'rgba(16,185,129,0.4)':'rgba(59,130,246,0.3)'}`, cursor:'pointer' }}>
+                {promoting===player.id ? 'Promovendo...' : isReady ? '⬆ Promover ao elenco' : `⬆ Promover agora (${player.monthsToPromotion}m antes)`}
               </button>
             </div>
           )
